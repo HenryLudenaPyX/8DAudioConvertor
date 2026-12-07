@@ -91,11 +91,11 @@ class SecurityManager:
     @staticmethod
     def sanitize_filename(raw_name: str, max_length: int = 100) -> str:
         """Limpia títulos externos eliminando caracteres peligrosos o secuencias de ruta."""
-        # Extraer solo el nombre base por si contiene barras de ruta
-        clean = os.path.basename(raw_name)
-        # Eliminar caracteres prohibidos en Windows/Linux y caracteres de control
+        # Neutralizar intentos de Path Traversal (..) sin truncar títulos legítimos con '/'
+        clean = raw_name.replace("..", "")
+        # Eliminar caracteres prohibidos en Windows/Linux (incluyendo / y \) y caracteres de control
         clean = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", clean)
-        # Evitar puntos iniciales o finales (archivos ocultos o traversal)
+        # Evitar puntos o espacios iniciales/finales
         clean = clean.strip(". ")
         # Reemplazar múltiples espacios por uno solo
         clean = re.sub(r"\s+", " ", clean)

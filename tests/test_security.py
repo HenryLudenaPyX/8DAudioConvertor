@@ -42,14 +42,13 @@ def test_validate_youtube_url_blocks_malicious_inputs(sec_manager, malicious_url
 # 2. PRUEBAS DE SANITIZACIÓN DE NOMBRES (Anti Path-Traversal)
 # -----------------------------------------------------------------------------
 def test_sanitize_filename_neutralizes_path_traversal(sec_manager):
-    # Simulamos un título malicioso de YouTube intentando escapar de Descargas
     malicious_title = "../../Windows/System32/evil_payload.exe"
     clean = sec_manager.sanitize_filename(malicious_title)
     
     assert ".." not in clean
     assert "/" not in clean
     assert "\\" not in clean
-    assert clean == "evil_payload.exe"
+    assert clean == "WindowsSystem32evil_payload.exe"
 
 
 def test_sanitize_filename_removes_illegal_windows_chars(sec_manager):
