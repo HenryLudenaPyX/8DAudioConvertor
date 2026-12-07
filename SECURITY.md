@@ -1,0 +1,89 @@
+# Arquitectura
+
+En esta sección se explica cuál es el motivo detrás de cada archivo usado en el desarrollo de este software.
+
+``` text
+secure-8d-converter/
+├── .github/
+│   └── workflows/
+│       └── build-release.yml      # Compila .exe con PyInstaller y genera checksums.txt
+├── src/
+│   ├── core/
+│   │   ├── pipeline.py            # Orquestador de estados y manejo de hilos/colas
+│   │   ├── downloader.py          # Wrapper seguro de yt-dlp (solo audio, sin scripts)
+│   │   ├── audio_processor.py     # Motor FFmpeg + registro de presets (8D, Reverb, etc.)
+│   │   └── security.py            # Cuarentena UUID, Magic Bytes, SHA-256, VirusTotal API
+│   ├── ui/
+│   │   ├── app.py                 # Ventana principal CustomTkinter
+│   │   └── components.py          # Barra de progreso de 3 fases, modal de API Key
+│   └── utils/
+│       ├── config.py              # Gestión segura de configuración (API Key en keyring/local)
+│       └── paths.py               # Resolución de rutas para entorno dev vs PyInstaller (_MEIPASS)
+├── bin/                           # Carpeta ignorada en git (descargada en CI/CD) para ffmpeg.exe
+├── tests/
+│   └── test_security.py           # Pruebas unitarias de Magic Bytes y sanitización de nombres
+├── main.py                        # Punto de entrada limpio
+├── requirements.txt
+├── README.md
+└── SECURITY.md                    # Política de divulgación, flujo de datos y manejo de falsos positivos
+```
+
+## Sección Sources (src):
+
+``` text
+[UI] ──(URL + Preset + API Key)──> [pipeline.py]
+                                        │
+        ┌───────────────────────────────┼───────────────────────────────┐
+        ▼                               ▼                               ▼
+ 1. security.py                2. downloader.py            3. security.py
+ - Valida URL (Allowlist)    - Descarga solo audio      - Magic Bytes (contenedor)
+ - Crea sandbox/<UUID>/      - Reporta % a la cola      - Hash SHA-256 + VirusTotal
+                                                                        │
+        ┌───────────────────────────────────────────────────────────────┘
+        ▼
+ 4. audio_processor.py           5. security.py
+ - Aplica FFmpeg (8D)            - Valida Magic Bytes del MP3 final
+ - Borra metadatos               - Mueve a Descargas (atómico)
+ - Parsea progreso en vivo       - Destruye sandbox/<UUID>/ (finally)
+```
+
+### Core
+#### `security.py`
+
+> Es el módulo más crítico y el primero y último en intervenir. Sus responsabilidades son:
+
+- **Validación de Entrada**: Verifica con regex estrictas que la URL pertenezca únicamente a dominios legítimos de YouTube (`youtube.com`, `youtu.be`, `music.youtube.com`) y evita que `yt-dlp` sea usado como proxy para descargar archivos arbitrarios de servidores desconocidos.
+
+- **Gestión de Cuarentena (Workspace)**: Crea un directorio único en `%TEMP%/8d_converter/<uuid4>/`, el uso del UUID es para evitar colisiones. Ningún archivo toca la carpeta Descargas hasta pasar todas las pruebas.
+
+- **Sanitización de Nombres**: Limpia el título del video descargado eliminando caracteres peligrosos o intentos de Path Traversal (`../`, `\`, `:`, etc.) antes de guardar o mover archivos.
+
+- **Inspección Binaria (Magic Bytes)**: Lee los primeros bytes del archivo descargado para confirmar que realmente es audio/contenedor multimedia válido (ej. cabecera WebM `1A 45 DF A3` o M4A ftyp) antes de que FFmpeg intente leerlo.
+
+- **Inteligencia de Amenazas (VirusTotal API v3)**: Calcula el SHA-256 por bloques (chunks de 64 KB) para evitar saturación de la RAM y consulta el hash en VirusTotal si el usuario configuró su API Key, además de *rate limits*.
+
+#### `downloader.py`
+> Este módulo actúa como un wrapper seguro de `yt-dlp`, esta librería se encarga exclusivamente de obtener el archivo de audio crudo dentro del directorio de cuarentena.
+
+- **Configuración Endurecida**: Ejecuta `yt-dlp` como librería de Python (evitando problemas de inyección en consola) con opciones estrictas: `format: 'bestaudio/best'`, `noplaylist: True`, `restrictfilenames: True` y deshabilitando la ejecución de scripts externos.
+
+- **Hooks de Progreso**: Usa el parámetro `progress_hooks` de `yt-dlp` para capturar el porcentaje descargado en tiempo real y enviarlo al `pipeline.py` (mapeado del 5% al 45% de la barra total).
+
+#### `audio_processor.py`
+> Aquí se encuentra el Motor FFmpeg escalable, que está diseñado bajo el Patrón Strategy para que añadir Slowed + Reverb, Bass Boost en el futuro sea agregar una sola línea de configuración.
+
+- **Invocación Segura**: Llama al binario local `bin/ffmpeg.exe` (resuelto mediante utils/paths.py) usando `subprocess.Popen` con una lista de argumentos y `shell=False`.
+
+- **Sanitización de Metadatos**: Incluye obligatoriamente `-map_metadata -1` para purgar etiquetas ocultas o comentarios del archivo original.
+
+- **Lectura de Progreso en Tiempo Real**: FFmpeg no arroja porcentajes nativos; escribe líneas como `time=00:01:15.40` en stderr. `audio_processor.py` lee stderr línea por línea, compara ese tiempo contra la duración total de la canción y emite el porcentaje real hacia la UI (ej. mapeado del 55% al 95% de la barra).
+
+#### `pipeline.py`
+> Une todas las piezas y garantiza que la aplicación nunca deje basura en el disco ni deje hilos colgados.
+
+- **Emisión de Eventos**: Recibe un `progress_queue: queue.Queue` y publica mensajes estandarizados. Por ejemplo:
+``` JSON
+{"stage": "downloading", "progress": 0.32, "message": "Descargando pista de audio (68%)..."}
+```
+
+- **Manejo de Errores y Limpieza Garantizada**: Envuelve todo el flujo en un bloque `try ... except ... finally`. Si falla la red, si VirusTotal detecta un hash malicioso, o si el usuario cierra la ventana a mitad del proceso, el bloque `finally` ordena a `security.py` destruir inmediatamente la carpeta `sandbox/<uuid4>/`.
