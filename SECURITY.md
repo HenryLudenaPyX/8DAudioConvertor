@@ -100,4 +100,14 @@ secure-8d-converter/
 - **Sin texto plano**: Cumple con el principio de no guardar secretos en texto plano dentro del directorio de la aplicación, por eso se usa la librería `keyring` para almacenar la API key de VirusTotal en el Administrador de Credenciales nativo de Windows. 
 - **Fallback seguro en memoria**: Si el SO o entorno restringido no tiene un backend de keyring disponible entonces mantiene la clave únicamente en RAM durante la sesión activa sin escribirla en disco.
 
-> Me quedé en la parte del ejecutable de FFmpeg y usar GitHub Actions para evitar que el usuario descargue el ejecutable de manera manual y no se suba un ejecutable pesado. Una vez hecho el audio_processor, hay que seguir con la API de VirusTotal y luego con la GUI para acabar
+### UI
+#### `components.py`
+> Aquí se aisla el indicador visual de 3 fases (Descarga -> Seguridad -> Audio 8D) y el modal de configuración de API Key, evitando saturar la ventana principal.
+
+- **Privacidad en ventana de API Key:** La privacidad de la API es lo más importante, por eso los 64 caracteres se ocultan incluso al copiar la API en esta sección y se envía directo al backend del SO o RAM si no existe en tal caso.
+
+#### `app.py`
+> Aquí se encuentra la ventana principal con todos los componentes armados, para ello se usa `CustomTkinter` para conectar directamente con `ConversionPipeline`
+
+- **Sin bloqueo de cierre de ventana:** Se usa `threading.Thread` y `queue.Queue` para conectar `ConversionPipeline` y `CustomTkinter`
+

@@ -15,7 +15,7 @@ class ConversionPipeline:
         self.queue = event_queue
         self.security = SecurityManager()
         self.downloader = AudioDownloader()
-        self.processor = AudioProcessor()
+        self.processor: AudioProcessor | None = None
 
     def _emit(self, stage: str, progress: float, message: str, **extra):
         self.queue.put({
@@ -28,6 +28,8 @@ class ConversionPipeline:
     def run(self, job: JobRequest):
         sandbox_dir = None
         try:
+            if self.processor is None:
+                self.processor = AudioProcessor()
             # 0. Validación de URL y creación de cuarentena
             self._emit("init", 0.05, "Validando enlace y preparando entorno seguro...")
             self.security.validate_youtube_url(job.url)

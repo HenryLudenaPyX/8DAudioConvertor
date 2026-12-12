@@ -4,6 +4,16 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'v1.0.0-first-update'
+        required: true
+        default: 'v1.0.1'
+        type: string
+
+permissions:
+  contents: write
 
 jobs:
   build-windows:
@@ -17,7 +27,7 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install Python dependencies (including an updated yt-dlp)
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
@@ -32,6 +42,11 @@ jobs:
           $ffmpegExe = Get-ChildItem -Path ffmpeg_temp -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1
           Copy-Item $ffmpegExe.FullName -Destination "bin/ffmpeg.exe"
           Remove-Item ffmpeg.zip, ffmpeg_temp -Recurse -Force
+
+      - name: Execute security unit tests before packaging
+        run: |
+          pip install pytest
+          pytest --maxfail=1 -v 
 
       - name: Package with PyInstaller (--onedir)
         run: |
