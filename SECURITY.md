@@ -65,7 +65,9 @@ secure-8d-converter/
 #### `downloader.py`
 > Este módulo actúa como un wrapper seguro de `yt-dlp`, esta librería se encarga exclusivamente de obtener el archivo de audio crudo dentro del directorio de cuarentena.
 
-- **Configuración Endurecida**: Ejecuta `yt-dlp` como librería de Python (evitando problemas de inyección en consola) con opciones estrictas: `format: 'bestaudio/best'`, `noplaylist: True`, `restrictfilenames: True` y deshabilitando la ejecución de scripts externos.
+- **Configuración Endurecida**: Ejecuta `yt-dlp` como librería de Python (evitando problemas de inyección en consola) con opciones estrictas: `format: 'bestaudio/best'`, `noplaylist: True` (en caso de colocar un vídeo que pertenece a una lista de reproducción solo descarga el video), `restrictfilenames: True` y deshabilitando la ejecución de scripts externos.
+
+- **Límite de Tamaño**: Bloque descargas absurdas (ej. videos de 10 horas) antes de que llenen el disco del usuario
 
 - **Hooks de Progreso**: Usa el parámetro `progress_hooks` de `yt-dlp` para capturar el porcentaje descargado en tiempo real y enviarlo al `pipeline.py` (mapeado del 5% al 45% de la barra total).
 
@@ -78,6 +80,8 @@ secure-8d-converter/
 
 - **Lectura de Progreso en Tiempo Real**: FFmpeg no arroja porcentajes nativos; escribe líneas como `time=00:01:15.40` en stderr. `audio_processor.py` lee stderr línea por línea, compara ese tiempo contra la duración total de la canción y emite el porcentaje real hacia la UI (ej. mapeado del 55% al 95% de la barra).
 
+- **Catálogo de Presets:** Un dicciomario `AUDIO_PRESETS` permite agregar varios algoritmos de música para que cada algoritmo nuevo sea agregar una entrada sin tocar la lógica de ejecución.
+
 #### `pipeline.py`
 > Une todas las piezas y garantiza que la aplicación nunca deje basura en el disco ni deje hilos colgados.
 
@@ -87,3 +91,13 @@ secure-8d-converter/
 ```
 
 - **Manejo de Errores y Limpieza Garantizada**: Envuelve todo el flujo en un bloque `try ... except ... finally`. Si falla la red, si VirusTotal detecta un hash malicioso, o si el usuario cierra la ventana a mitad del proceso, el bloque `finally` ordena a `security.py` destruir inmediatamente la carpeta `sandbox/<uuid4>/`.
+
+### Utils
+#### `paths.py`
+- Este archivo tiene el propósito de que `audio_processor.py` nunca dependa de rutas relativas frágiles ni del `PATH` global del sistema operativo
+
+#### `config.py`
+- **Sin texto plano**: Cumple con el principio de no guardar secretos en texto plano dentro del directorio de la aplicación, por eso se usa la librería `keyring` para almacenar la API key de VirusTotal en el Administrador de Credenciales nativo de Windows. 
+- **Fallback seguro en memoria**: Si el SO o entorno restringido no tiene un backend de keyring disponible entonces mantiene la clave únicamente en RAM durante la sesión activa sin escribirla en disco.
+
+> Me quedé en la parte del ejecutable de FFmpeg y usar GitHub Actions para evitar que el usuario descargue el ejecutable de manera manual y no se suba un ejecutable pesado. Una vez hecho el audio_processor, hay que seguir con la API de VirusTotal y luego con la GUI para acabar

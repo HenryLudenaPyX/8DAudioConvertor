@@ -1,2 +1,4 @@
 requests
 pytest
+yt-dlp
+keyring
