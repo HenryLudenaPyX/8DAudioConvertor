@@ -46,8 +46,8 @@ jobs:
 
       - name: Execute security unit tests before packaging
         run: |
-          pip install pytest
-          pytest --maxfail=1 -v 
+          python -m pip install pytest
+          python -m pytest --maxfail=1 -v 
 
       - name: Package with PyInstaller (--onedir)
         run: |
