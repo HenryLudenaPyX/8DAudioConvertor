@@ -36,7 +36,7 @@ Puedes elegir el estilo que prefieras antes de convertir:
 
 No necesitas instalar Python ni saber programación.
 
-1. Ve a la sección de **[Releases](https://github.com/HenryLudenaPyX/8DAudioConvertor.git/releases)** en este repositorio y descarga el archivo **`Secure8DConverter-Windows-x64.zip`** más reciente.
+1. Ve a la sección de **[Releases](https://github.com/HenryLudenaPyX/8DAudioConvertor/releases)** en este repositorio y descarga el archivo **`Secure8DConverter-Windows-x64.zip`** más reciente.
 2. **Descomprime todo el contenido del archivo ZIP** en una carpeta de tu computadora *(importante: no saques el `.exe` solo, mantenlo junto a sus carpetas para que funcione correctamente)*.
 3. Abre **`Secure8DConverter.exe`**.
 4. Pega el enlace de la canción de YouTube en el recuadro principal.
