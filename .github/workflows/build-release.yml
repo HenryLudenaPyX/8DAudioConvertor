@@ -40,6 +40,7 @@ jobs:
           Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
           Expand-Archive -Path ffmpeg.zip -DestinationPath ffmpeg_temp
           $ffmpegExe = Get-ChildItem -Path ffmpeg_temp -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1
+          New-Item -ItemType Directory -Force -Path "bin" | Out-Null
           Copy-Item $ffmpegExe.FullName -Destination "bin/ffmpeg.exe"
           Remove-Item ffmpeg.zip, ffmpeg_temp -Recurse -Force
 
