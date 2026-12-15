@@ -62,7 +62,7 @@ Al ser una aplicación independiente y gratuita sin un certificado comercial de 
 
 * Puedes verificar que el archivo no ha sido alterado comparando su código con el archivo `checksums.txt` publicado junto a cada descarga.
 * Todos los ejecutables se compilan de forma automática y transparente desde este código fuente mediante GitHub Actions.
-* Si quieres conocer en detalle cómo se protegen tus archivos y tu privacidad, revisa nuestro documento **[SECURITY.md](SECURITY.md)**.
+* Si quieres conocer en detalle cómo se protegen tus archivos y tu privacidad, revisa el documento **[SECURITY.md](SECURITY.md)**.
 
 ---
 
