@@ -52,6 +52,8 @@ jobs:
         run: |
           pyinstaller --noconfirm --onedir --windowed `
             --name "Secure8DConverter" `
+            --collect-data customtkinter `
+            --collect-submodules h5py `
             --add-binary "bin/ffmpeg.exe;bin" `
             --add-data "assets/kemar.sofa;assets" `
             main.py
