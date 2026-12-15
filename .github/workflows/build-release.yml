@@ -53,6 +53,7 @@ jobs:
           pyinstaller --noconfirm --onedir --windowed `
             --name "Secure8DConverter" `
             --add-binary "bin/ffmpeg.exe;bin" `
+            --add-data "assets/kemar.sofa;assets" `
             main.py
 
       - name: Package Release and generate SHA256SUMS.txt

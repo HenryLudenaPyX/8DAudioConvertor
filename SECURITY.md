@@ -12,6 +12,8 @@ secure-8d-converter/
 │   │   ├── pipeline.py            # Orquestador de estados y manejo de hilos/colas
 │   │   ├── downloader.py          # Wrapper seguro de yt-dlp (solo audio, sin scripts)
 │   │   ├── audio_processor.py     # Motor FFmpeg + registro de presets (8D, Reverb, etc.)
+│   │   ├── spatial_effects.py
+│   │   ├── hrtf_effect.py
 │   │   └── security.py            # Cuarentena UUID, Magic Bytes, SHA-256, VirusTotal API
 │   ├── ui/
 │   │   ├── app.py                 # Ventana principal CustomTkinter
@@ -46,6 +48,15 @@ secure-8d-converter/
  - Borra metadatos               - Mueve a Descargas (atómico)
  - Parsea progreso en vivo       - Destruye sandbox/<UUID>/ (finally)
 ```
+### bin
+#### `ffmpeg.exe`
+
+> Ejecutable usado para procesra, convertir, grabar y transmitir audio. De esta manera se obtienen los diferentes formatos de audio
+
+### assets
+#### `kemar.sofa`
+
+> Usado para un mayor realismo de audio (especialmente en el modo HRTF) y crea un efecto de giro alrededor de la cabeza al usar audífonos 
 
 ### Core
 #### `security.py`
@@ -82,6 +93,18 @@ secure-8d-converter/
 
 - **Catálogo de Presets:** Un dicciomario `AUDIO_PRESETS` permite agregar varios algoritmos de música para que cada algoritmo nuevo sea agregar una entrada sin tocar la lógica de ejecución.
 
+#### `spatial_effects.py`
+- Crea un efecto de giro de sonido alrededor de la cabeza. El sonido llega unas fracciones de milisegundo antes al oído más cercano.
+
+- **Sombra en la cabeza**: El oído lejano recibe menos agudos, pero nunca se queda mudo.
+
+- **Bajos al centro**: Evita que el bombo y el bajo mareen
+
+- **Reverb distinta en cada oído**: Da la sensación de estar dentro de un espacio
+
+#### `hrtf_effect.py`
+- Uso de archivo SOFA para tomar medidas más realistas de cambio de sonido al momento de crear un efecto diferente.
+
 #### `pipeline.py`
 > Une todas las piezas y garantiza que la aplicación nunca deje basura en el disco ni deje hilos colgados.
 
@@ -94,7 +117,7 @@ secure-8d-converter/
 
 ### Utils
 #### `paths.py`
-- Este archivo tiene el propósito de que `audio_processor.py` nunca dependa de rutas relativas frágiles ni del `PATH` global del sistema operativo
+- Este archivo tiene el propósito de que `audio_processor.py` nunca dependa de rutas relativas frágiles ni del `PATH` global del sistema operativo. Por eso aqui el sistema tiene acceso al binario FFmpeg y el archivo kemar
 
 #### `config.py`
 - **Sin texto plano**: Cumple con el principio de no guardar secretos en texto plano dentro del directorio de la aplicación, por eso se usa la librería `keyring` para almacenar la API key de VirusTotal en el Administrador de Credenciales nativo de Windows. 
@@ -111,3 +134,6 @@ secure-8d-converter/
 
 - **Sin bloqueo de cierre de ventana:** Se usa `threading.Thread` y `queue.Queue` para conectar `ConversionPipeline` y `CustomTkinter`
 
+> Crear un ATTIRBUTIONS.md acreditando origen de archivo de sofa. 
+> Crear el archivo README.md explicando que hace el proyecto. 
+> Compilar el archivo desde GitHub Actions

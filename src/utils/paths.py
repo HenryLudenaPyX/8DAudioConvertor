@@ -21,3 +21,7 @@ def get_ffmpeg_path() -> Path:
             "Asegúrate de colocar ffmpeg.exe dentro de la carpeta bin/."
         )
     return ffmpeg_bin
+
+def get_sofa_path(filename: str = "kemar.sofa") -> Path:
+    """Devuelve la ruta esperada del archivo HRTF (.sofa) dentro de assets/."""
+    return get_project_root() / "assets" / filename
