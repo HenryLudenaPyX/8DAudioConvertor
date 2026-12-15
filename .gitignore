@@ -1,6 +1,5 @@
 /.pytest_cache
 /.venv
-/bin
 # Binarios externos que se descargan vía GitHub Actions
 bin/*.exe
 !bin/.gitkeep
