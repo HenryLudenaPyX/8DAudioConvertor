@@ -134,6 +134,4 @@ secure-8d-converter/
 
 - **Sin bloqueo de cierre de ventana:** Se usa `threading.Thread` y `queue.Queue` para conectar `ConversionPipeline` y `CustomTkinter`
 
-> Crear un ATTIRBUTIONS.md acreditando origen de archivo de sofa. 
-> Crear el archivo README.md explicando que hace el proyecto. 
 > Compilar el archivo desde GitHub Actions

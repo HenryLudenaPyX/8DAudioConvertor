@@ -96,4 +96,4 @@ Al ser una aplicación independiente y gratuita sin un certificado comercial de 
 
 - Atribuciones de Terceros: Los créditos de FFmpeg, el dataset MIT KEMAR (kemar.sofa) y librerías utilizadas se encuentran en [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
 
-- Licencia: Distribuido bajo la licencia MIT (ver LICENSE).
+- Licencia: Distribuido bajo la licencia MIT (ver [LICENSE](LICENSE)).
